@@ -7,6 +7,7 @@ import { handleFirestoreError } from '../constants';
 import { Filter, Search, Clock, CheckCircle2, AlertTriangle, MoreHorizontal, XCircle, MessageSquare, UserPlus, ArrowRight, Tag, ChevronRight, X, Download, PlusSquare, LayoutGrid, QrCode } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, formatDate, exportToCSV } from '../lib/utils';
+import { escapeHtml, printHtml } from '../lib/print';
 
 const STATUS_LABELS = {
   open: { label: 'Abierto', color: 'text-primary-700 bg-primary-50 border-primary-200', icon: Clock },
@@ -207,13 +208,13 @@ export default function Issues() {
             <td class="px-3 py-3 text-[11px] font-bold text-slate-900 align-top">${originalId}</td>
             <td class="px-3 py-3 text-[10px] text-slate-500 align-top leading-relaxed">${formatDate(issue.createdAt).replace(', ', '<br/>')}</td>
             <td class="px-3 py-3 text-[11px] align-top">
-               <div class="font-bold text-slate-900">${issue.userName}</div>
-               <div class="text-[9px] text-slate-500 mt-1">Afectado: ${affectedText}</div>
+               <div class="font-bold text-slate-900">${escapeHtml(issue.userName)}</div>
+               <div class="text-[9px] text-slate-500 mt-1">Afectado: ${escapeHtml(affectedText)}</div>
             </td>
-            <td class="px-3 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-wider align-top">${issue.areaName || issue.areaId || ''}</td>
+            <td class="px-3 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-wider align-top">${escapeHtml(issue.areaName || issue.areaId || '')}</td>
             <td class="px-3 py-3 text-[11px] text-slate-800 align-top leading-relaxed">
-               <div class="font-black mb-1 text-slate-900 uppercase tracking-tight">${issue.title}</div>
-               <div class="text-slate-600 font-medium">${issue.description}</div>
+               <div class="font-black mb-1 text-slate-900 uppercase tracking-tight">${escapeHtml(issue.title)}</div>
+               <div class="text-slate-600 font-medium">${escapeHtml(issue.description)}</div>
             </td>
             <td class="px-3 py-3 text-[10px] font-medium text-slate-500 capitalize align-top">
               <span class="inline-flex px-1.5 py-0.5 rounded-md border border-slate-200 bg-slate-50 tracking-wide">${STATUS_LABELS[issue.status as IssueStatus]?.label || issue.status}</span>
@@ -233,7 +234,7 @@ export default function Issues() {
 
               let noteHtml = '';
               if (evt.note) {
-                 noteHtml = `<div class="mt-2 pl-3 border-l-2 border-slate-200 text-slate-600 font-medium not-italic"><span class="font-black text-slate-700 text-[9px] uppercase tracking-widest mr-1">Nota:</span> ${evt.note}</div>`;
+                 noteHtml = `<div class="mt-2 pl-3 border-l-2 border-slate-200 text-slate-600 font-medium not-italic"><span class="font-black text-slate-700 text-[9px] uppercase tracking-widest mr-1">Nota:</span> ${escapeHtml(evt.note)}</div>`;
               }
 
               rowsHTML.push(`
@@ -243,10 +244,10 @@ export default function Issues() {
                      <span class="text-primary-400 font-black mr-1">↳</span> ${formatDate(evt.createdAt).replace(', ', '<br/>')}
                   </td>
                   <td class="px-3 py-3 text-[11px] align-top">
-                     <div class="font-bold text-slate-800">${evt.userName}</div>
-                     <div class="text-[9px] text-slate-500 mt-1">Afectado: ${affectedPerson || 'N/A'}</div>
+                     <div class="font-bold text-slate-800">${escapeHtml(evt.userName)}</div>
+                     <div class="text-[9px] text-slate-500 mt-1">Afectado: ${escapeHtml(affectedPerson || 'N/A')}</div>
                   </td>
-                  <td class="px-3 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider align-top">${issue.areaName || issue.areaId || ''}</td>
+                  <td class="px-3 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider align-top">${escapeHtml(issue.areaName || issue.areaId || '')}</td>
                   <td class="px-3 py-3 text-[11px] align-top leading-relaxed">
                      <div class="text-primary-700 font-black uppercase tracking-tight mb-1">Reincidencia</div>
                      ${noteHtml}
@@ -261,30 +262,8 @@ export default function Issues() {
         }
       }
       
-      const printWindow = window.open('', '_blank');
-      if (!printWindow) {
-         alert("Por favor habilita las ventanas emergentes (pop-ups) para generar el PDF.");
-         return;
-      }
-      
       const html = `
-        <!DOCTYPE html>
-        <html>
-          <head>
-            <title>Reporte de Incidencias Operativas</title>
-            <script src="https://cdn.tailwindcss.com"></script>
-            <style>
-              @media print {
-                @page { margin: 15mm; size: portrait; }
-                body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-                table { page-break-inside: auto; width: 100%; table-layout: fixed; }
-                tr { page-break-inside: avoid; page-break-after: auto; }
-                td, th { word-wrap: break-word; overflow-wrap: break-word; }
-                thead { display: table-header-group; }
-              }
-            </style>
-          </head>
-          <body class="p-4 md:p-8 text-slate-800 font-sans bg-white pb-20">
+          <div class="text-slate-800 font-sans bg-white">
             <div class="mb-8 border-b-2 border-slate-100 pb-6 flex justify-between items-start">
               <div class="flex items-center gap-6">
                 <img src="/Logo.png" alt="Yaqui Logo" class="h-14 w-auto object-contain" onerror="this.outerHTML='<div class=\\'h-14 flex items-center justify-center\\'><span class=\\'text-3xl font-black text-[#004B87] tracking-tighter\\'>YAQUi</span></div>'" />
@@ -316,19 +295,20 @@ export default function Issues() {
             <div class="mt-8 pt-4 border-t border-slate-100 text-center text-[9px] font-bold text-slate-400 uppercase tracking-widest">
               Documento autogenerado por el Sistema de Control Operativo
             </div>
-
-            <script>
-              setTimeout(() => {
-                window.print();
-                setTimeout(() => { window.close(); }, 500);
-              }, 750);
-            </script>
-          </body>
-        </html>
+          </div>
       `;
 
-      printWindow.document.write(html);
-      printWindow.document.close();
+      await printHtml({
+        title: 'Reporte de Incidencias Operativas',
+        css: `
+          @page { margin: 15mm; size: portrait; }
+          table { page-break-inside: auto; width: 100%; table-layout: fixed; }
+          tr { page-break-inside: avoid; page-break-after: auto; }
+          td, th { word-wrap: break-word; overflow-wrap: break-word; }
+          thead { display: table-header-group; }
+        `,
+        html,
+      });
       
     } catch (e) {
       console.error(e);

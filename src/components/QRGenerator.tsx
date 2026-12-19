@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { City, Area, Employee } from '../types';
+import { escapeHtml, printHtml } from '../lib/print';
 import { QrCode, Printer, Copy, Check, ExternalLink, MapPin, LayoutGrid, Users, Download, Sparkles } from 'lucide-react';
 
 interface QRGeneratorProps {
@@ -42,70 +43,60 @@ export default function QRGenerator({ guildId, guildName, cities, areas, employe
   };
 
   const handlePrint = () => {
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-      alert('Por favor permite las ventanas emergentes para imprimir.');
-      return;
-    }
-
     const svgElement = document.getElementById('qr-printable-svg');
     const svgData = svgElement ? new XMLSerializer().serializeToString(svgElement) : '';
     const svgBase64 = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
 
+    const css = `
+        @page { size: portrait; margin: 15mm; }
+        #print-root * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .qr-page { padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 90vh; background: #fff; }
+        .card {
+          border: 3px solid #0f172a;
+          border-radius: 28px;
+          padding: 40px;
+          width: 100%;
+          max-width: 520px;
+          text-align: center;
+          box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+        }
+        .brand { font-size: 13px; font-weight: 900; letter-spacing: 3px; color: #64748b; text-transform: uppercase; margin-bottom: 8px; }
+        .title { font-size: 26px; font-weight: 900; color: #0f172a; line-height: 1.15; text-transform: uppercase; margin: 0 0 16px 0; }
+        .badges { display: flex; justify-content: center; gap: 10px; margin-bottom: 24px; }
+        .badge {
+          display: inline-block;
+          padding: 6px 14px;
+          border-radius: 12px;
+          font-size: 12px;
+          font-weight: 800;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+        .badge-city { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+        .badge-area { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .qr-wrapper {
+          background: #fff;
+          border: 2px solid #e2e8f0;
+          border-radius: 20px;
+          padding: 24px;
+          display: inline-block;
+          margin-bottom: 24px;
+        }
+        .qr-wrapper img { width: 220px; height: 220px; display: block; }
+        .instructions { font-size: 14px; color: #334155; font-weight: 600; line-height: 1.5; margin-bottom: 12px; }
+        .step-list { list-style: decimal inside; text-align: left; background: #f8fafc; border-radius: 14px; padding: 14px 20px; font-size: 12px; color: #475569; margin-bottom: 20px; }
+        .step-list li { margin-bottom: 4px; font-weight: 600; }
+        .footer { font-size: 10px; color: #94a3b8; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+    `;
+
     const html = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>QR de Reporte - ${currentArea?.name || 'Área'} (${currentCity?.name || 'Ciudad'})</title>
-          <style>
-            @page { size: portrait; margin: 15mm; }
-            * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-            body { margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 90vh; background: #fff; }
-            .card {
-              border: 3px solid #0f172a;
-              border-radius: 28px;
-              padding: 40px;
-              width: 100%;
-              max-width: 520px;
-              text-align: center;
-              box-shadow: 0 10px 30px rgba(0,0,0,0.06);
-            }
-            .brand { font-size: 13px; font-weight: 900; letter-spacing: 3px; color: #64748b; text-transform: uppercase; margin-bottom: 8px; }
-            .title { font-size: 26px; font-weight: 900; color: #0f172a; line-height: 1.15; text-transform: uppercase; margin: 0 0 16px 0; }
-            .badges { display: flex; justify-content: center; gap: 10px; margin-bottom: 24px; }
-            .badge {
-              display: inline-block;
-              padding: 6px 14px;
-              border-radius: 12px;
-              font-size: 12px;
-              font-weight: 800;
-              text-transform: uppercase;
-              letter-spacing: 0.5px;
-            }
-            .badge-city { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
-            .badge-area { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
-            .qr-wrapper {
-              background: #fff;
-              border: 2px solid #e2e8f0;
-              border-radius: 20px;
-              padding: 24px;
-              display: inline-block;
-              margin-bottom: 24px;
-            }
-            .qr-wrapper img { width: 220px; height: 220px; display: block; }
-            .instructions { font-size: 14px; color: #334155; font-weight: 600; line-height: 1.5; margin-bottom: 12px; }
-            .step-list { text-align: left; background: #f8fafc; border-radius: 14px; padding: 14px 20px; font-size: 12px; color: #475569; margin-bottom: 20px; }
-            .step-list li { margin-bottom: 4px; font-weight: 600; }
-            .footer { font-size: 10px; color: #94a3b8; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
-          </style>
-        </head>
-        <body>
+        <div class="qr-page">
           <div class="card">
-            <div class="brand">${guildName || guildId} • AZEROTH SOPORTE</div>
+            <div class="brand">${escapeHtml(guildName || guildId)} • AZEROTH SOPORTE</div>
             <h1 class="title">Punto de Reporte de Incidencias</h1>
             <div class="badges">
-              <span class="badge badge-city">📍 ${currentCity?.name || 'Ciudad'}</span>
-              <span class="badge badge-area">🏢 ${currentArea?.name || 'División'}</span>
+              <span class="badge badge-city">📍 ${escapeHtml(currentCity?.name || 'Ciudad')}</span>
+              <span class="badge badge-area">🏢 ${escapeHtml(currentArea?.name || 'División')}</span>
             </div>
             <div class="qr-wrapper">
               <img src="${svgBase64}" alt="Código QR" />
@@ -120,18 +111,14 @@ export default function QRGenerator({ guildId, guildName, cities, areas, employe
             </ol>
             <div class="footer">Sistema Operativo de Mantenimiento e Incidencias</div>
           </div>
-          <script>
-            setTimeout(() => {
-              window.print();
-              setTimeout(() => { window.close(); }, 500);
-            }, 500);
-          </script>
-        </body>
-      </html>
+        </div>
     `;
 
-    printWindow.document.write(html);
-    printWindow.document.close();
+    printHtml({
+      title: `QR de Reporte - ${currentArea?.name || 'Área'} (${currentCity?.name || 'Ciudad'})`,
+      css,
+      html,
+    });
   };
 
   return (
