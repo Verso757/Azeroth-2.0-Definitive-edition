@@ -5,6 +5,7 @@ import { db, storage } from '../firebase';
 import { useAuth } from '../AuthContext';
 import { RouteResponsiva, OperationType } from '../types';
 import { handleFirestoreError } from '../constants';
+import { escapeHtml, printHtml } from '../lib/print';
 import { Printer, Search, MapPin, Upload, FileImage, CheckCircle2, PenTool } from 'lucide-react';
 import SignatureCanvas from 'react-signature-canvas';
 
@@ -15,7 +16,6 @@ export default function Responsivas() {
   const [responsivas, setResponsivas] = useState<RouteResponsiva[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [printingDoc, setPrintingDoc] = useState<RouteResponsiva | null>(null);
   const [signingDoc, setSigningDoc] = useState<RouteResponsiva | null>(null);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -53,11 +53,66 @@ export default function Responsivas() {
   );
 
   const handlePrint = (r: RouteResponsiva) => {
-    setPrintingDoc(r);
-    setTimeout(() => {
-      window.print();
-      setPrintingDoc(null);
-    }, 500);
+    const equipmentItems = r.assignedEquipments && r.assignedEquipments.length > 0
+      ? r.assignedEquipments.map(eq => `
+          <li><strong>${escapeHtml(eq.type)}:</strong> ${escapeHtml(eq.brandName)} &mdash; <strong>IMEI / Serie:</strong> ${escapeHtml(eq.uid)}</li>
+        `).join('')
+      : `
+          <li><strong>Tipo de Equipo:</strong> ${escapeHtml(r.equipmentType)}</li>
+          <li><strong>Marca y Modelo:</strong> ${escapeHtml(r.brandName)}</li>
+          <li><strong>IMEI / Serie:</strong> ${escapeHtml(r.newEquipment || '_______________')}</li>
+        `;
+
+    const now = new Date();
+
+    const html = `
+      <div class="max-w-3xl mx-auto space-y-8 bg-white text-black">
+        <div class="text-center pb-8 border-b-2 border-black">
+          <h1 class="text-3xl font-black uppercase tracking-widest">CARTA RESPONSIVA DE EQUIPO</h1>
+          <p class="text-lg mt-2">Entrega y Asignación de Herramientas de Trabajo</p>
+        </div>
+
+        <div class="space-y-4 text-lg">
+          <p>
+            Por medio de la presente, el Sr(a). <strong>${escapeHtml(r.affectedPerson)}</strong>, encargado(a) de la
+            ruta <strong>${escapeHtml(r.routeName)}</strong> de la sucursal <strong>${escapeHtml(r.cityName)}</strong>,
+            recibe de conformidad el siguiente equipo de trabajo:
+          </p>
+          <ul class="list-disc pl-8 space-y-2 font-medium">${equipmentItems}</ul>
+          <p>
+            Me comprometo a cuidar y mantener en buen estado el equipo que se me entrega,
+            utilizándolo exclusivamente para los fines de la empresa. En caso de daño, pérdida o robo por negligencia,
+            asumiré la responsabilidad correspondiente.
+          </p>
+        </div>
+
+        <div class="pt-24 mt-24 flex justify-between break-inside-avoid">
+          <div class="text-center w-64">
+            <div class="border-t border-black pt-2">
+              <strong>Entrega (Responsable)</strong><br/>
+              ${escapeHtml(r.userName)}
+            </div>
+          </div>
+          <div class="text-center w-64 relative flex flex-col items-center">
+            ${r.digitalSignature ? `<img src="${escapeHtml(r.digitalSignature)}" alt="Firma" class="absolute bottom-full mb-2 h-20 object-contain w-full" />` : ''}
+            <div class="border-t border-black w-full pt-2">
+              <strong>Recibe (Asesor)</strong><br/>
+              ${escapeHtml(r.affectedPerson)}
+            </div>
+          </div>
+        </div>
+
+        <div class="text-sm text-gray-500 text-center mt-12">
+          Documento generado el ${now.toLocaleDateString('es-MX')} a las ${now.toLocaleTimeString('es-MX')}
+        </div>
+      </div>
+    `;
+
+    printHtml({
+      title: `Carta Responsiva - ${r.routeName} - ${r.affectedPerson}`,
+      css: '@page { margin: 15mm; size: letter; }',
+      html,
+    });
   };
 
   const handleUploadScan = async (responsivaId: string, e: React.ChangeEvent<HTMLInputElement>) => {
@@ -317,70 +372,6 @@ export default function Responsivas() {
                   {uploadingId === signingDoc.id ? 'Guardando...' : 'Guardar Firma'}
                 </button>
              </div>
-          </div>
-        </div>
-      )}
-
-      {/* Seccion de impresión oculta en pantalla usando media query de Tailwind (print:block hidden) */}
-      {printingDoc && (
-        <div className="hidden print:block fixed inset-0 bg-white text-black p-12 z-50">
-          <div className="max-w-3xl mx-auto space-y-8">
-            <div className="text-center pb-8 border-b-2 border-black">
-              <h1 className="text-3xl font-black uppercase tracking-widest">CARTA RESPONSIVA DE EQUIPO</h1>
-              <p className="text-lg mt-2">Entrega y Asignación de Herramientas de Trabajo</p>
-            </div>
-            
-            <div className="space-y-4 text-lg">
-               <p>
-                 Por medio de la presente, el Sr(a). <strong>{printingDoc.affectedPerson}</strong>, encargado(a) de la 
-                 ruta <strong>{printingDoc.routeName}</strong> de la sucursal <strong>{printingDoc.cityName}</strong>, 
-                 recibe de conformidad el siguiente equipo de trabajo:
-               </p>
-
-               {printingDoc.assignedEquipments && printingDoc.assignedEquipments.length > 0 ? (
-                 <ul className="list-disc pl-8 space-y-2 font-medium">
-                   {printingDoc.assignedEquipments.map((eq, i) => (
-                     <li key={i}>
-                       <strong>{eq.type}:</strong> {eq.brandName} &mdash; <strong>IMEI / Serie:</strong> {eq.uid}
-                     </li>
-                   ))}
-                 </ul>
-               ) : (
-                 <ul className="list-disc pl-8 space-y-2 font-medium">
-                   <li><strong>Tipo de Equipo:</strong> {printingDoc.equipmentType}</li>
-                   <li><strong>Marca y Modelo:</strong> {printingDoc.brandName}</li>
-                   <li><strong>IMEI / Serie:</strong> {printingDoc.newEquipment || '_______________'}</li>
-                 </ul>
-               )}
-
-               <p>
-                 Me comprometo a cuidar y mantener en buen estado el equipo que se me entrega, 
-                 utilizándolo exclusivamente para los fines de la empresa. En caso de daño, pérdida o robo por negligencia, 
-                 asumiré la responsabilidad correspondiente.
-               </p>
-            </div>
-
-            <div className="pt-24 mt-24 flex justify-between">
-               <div className="text-center w-64">
-                  <div className="border-t border-black pt-2">
-                     <strong>Entrega (Responsable)</strong><br/>
-                     {printingDoc.userName}
-                  </div>
-               </div>
-               <div className="text-center w-64 relative flex flex-col items-center">
-                  {printingDoc.digitalSignature && (
-                    <img src={printingDoc.digitalSignature} alt="Firma" className="absolute bottom-full mb-2 h-20 object-contain w-full" />
-                  )}
-                  <div className="border-t border-black w-full pt-2">
-                     <strong>Recibe (Asesor)</strong><br/>
-                     {printingDoc.affectedPerson}
-                  </div>
-               </div>
-            </div>
-
-            <div className="text-sm text-gray-500 text-center mt-12">
-               Documento generado el {new Date().toLocaleDateString()} a las {new Date().toLocaleTimeString()}
-            </div>
           </div>
         </div>
       )}

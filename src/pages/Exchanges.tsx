@@ -7,6 +7,7 @@ import { handleFirestoreError } from '../constants';
 import { Search, ChevronRight, Download, PlusSquare, ArrowLeftRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, formatDate, exportToCSV, normalizeEquipmentType } from '../lib/utils';
+import { escapeHtml, printHtml } from '../lib/print';
 import { Link } from 'react-router-dom';
 
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -96,23 +97,8 @@ export default function Exchanges() {
   };
 
   const handlePrintPDF = (ex: EquipmentExchange) => {
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) return;
-
     const html = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Responsiva de Equipo - ${ex.affectedPerson}</title>
-          <script src="https://cdn.tailwindcss.com"></script>
-          <style>
-            @media print {
-              @page { margin: 10mm; size: letter; }
-              body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            }
-          </style>
-        </head>
-        <body class="p-4 text-slate-800 font-sans">
+        <div class="text-slate-800 font-sans">
           <div class="max-w-4xl mx-auto border border-slate-200 rounded-3xl p-8 relative overflow-hidden shadow-sm">
             <div class="absolute top-0 right-0 w-[400px] h-[400px] bg-red-50/50 rounded-full blur-3xl -z-10 -translate-y-1/2 translate-x-1/2"></div>
             
@@ -130,21 +116,21 @@ export default function Exchanges() {
             <div class="grid grid-cols-2 gap-6 mb-8">
               <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200">
                 <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Datos del Asesor</h3>
-                <p class="text-lg font-bold text-slate-900 mb-1">${ex.affectedPerson}</p>
-                <p class="text-xs font-medium text-slate-500 mt-2">Sucursal / Ciudad: <span class="text-slate-800 font-bold ml-1">${ex.cityName}</span></p>
-                <p class="text-xs font-medium text-slate-500 mt-1">Ruta: <span class="text-slate-800 font-bold ml-1">${ex.routeName}</span></p>
+                <p class="text-lg font-bold text-slate-900 mb-1">${escapeHtml(ex.affectedPerson)}</p>
+                <p class="text-xs font-medium text-slate-500 mt-2">Sucursal / Ciudad: <span class="text-slate-800 font-bold ml-1">${escapeHtml(ex.cityName)}</span></p>
+                <p class="text-xs font-medium text-slate-500 mt-1">Ruta: <span class="text-slate-800 font-bold ml-1">${escapeHtml(ex.routeName)}</span></p>
               </div>
               <div class="bg-blue-50/50 p-6 rounded-2xl border border-blue-100">
                 <h3 class="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-3">Detalles del Equipo</h3>
-                <p class="text-lg font-bold text-[#004B87] mb-1">${normalizeEquipmentType(ex.equipmentType)}</p>
-                <p class="text-xs font-medium text-slate-500 mt-2">Marca / Modelo: <span class="text-slate-800 font-bold ml-1">${ex.brandName}</span></p>
-                <p class="text-xs font-medium text-slate-500 mt-1">Motivo de Cambio: <span class="text-slate-800 font-bold ml-1">${ex.motifName}</span></p>
-                ${ex.price ? `<div class="mt-3 inline-flex items-center gap-2 bg-[#E3182D]/10 text-[#E3182D] px-2.5 py-1.5 rounded-lg border border-[#E3182D]/20"><span class="text-[10px] font-black uppercase tracking-wider">Valor Declarado:</span><span class="text-xs font-black">$${ex.price.toFixed(2)} MXN</span></div>` : ''}
+                <p class="text-lg font-bold text-[#004B87] mb-1">${escapeHtml(normalizeEquipmentType(ex.equipmentType))}</p>
+                <p class="text-xs font-medium text-slate-500 mt-2">Marca / Modelo: <span class="text-slate-800 font-bold ml-1">${escapeHtml(ex.brandName)}</span></p>
+                <p class="text-xs font-medium text-slate-500 mt-1">Motivo de Cambio: <span class="text-slate-800 font-bold ml-1">${escapeHtml(ex.motifName)}</span></p>
+                ${ex.price ? `<div class="mt-3 inline-flex items-center gap-2 bg-[#E3182D]/10 text-[#E3182D] px-2.5 py-1.5 rounded-lg border border-[#E3182D]/20"><span class="text-[10px] font-black uppercase tracking-wider">Valor Declarado:</span><span class="text-xs font-black">$${Number(ex.price).toFixed(2)} MXN</span></div>` : ''}
               </div>
             </div>
 
             <div class="bg-white border-2 border-slate-100 rounded-2xl p-6 italic text-slate-600 leading-relaxed mb-16 shadow-sm text-base text-justify">
-              "Yo <span class="font-bold text-slate-900 not-italic border-b-2 border-slate-200">${ex.affectedPerson}</span> me hago responsable del equipo descrito anteriormente, el cual se me ha sido asignado por motivo de <span class="font-bold text-slate-900 not-italic">${ex.motifName}</span>. 
+              "Yo <span class="font-bold text-slate-900 not-italic border-b-2 border-slate-200">${escapeHtml(ex.affectedPerson)}</span> me hago responsable del equipo descrito anteriormente, el cual se me ha sido asignado por motivo de <span class="font-bold text-slate-900 not-italic">${escapeHtml(ex.motifName)}</span>. 
               <br/><br/>
               Me comprometo a cuidar y mantener en buen estado este equipo, utilizándolo exclusivamente para las actividades correspondientes a mis funciones operativas, y devolverlo en las mismas condiciones al ser requerido. En caso de daño por negligencia, mal uso o extravío, asumo la responsabilidad administrativa y económica correspondiente según las políticas establecidas por la empresa."
             </div>
@@ -152,7 +138,7 @@ export default function Exchanges() {
             <div class="grid grid-cols-2 gap-12 px-8">
               <div class="text-center">
                 <div class="h-px bg-slate-300 w-full mb-3 mt-10"></div>
-                <p class="font-bold text-slate-900 text-sm h-5">${ex.affectedPerson}</p>
+                <p class="font-bold text-slate-900 text-sm h-5">${escapeHtml(ex.affectedPerson)}</p>
                 <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Asesor (Nombre y Firma)</p>
               </div>
               <div class="text-center">
@@ -168,18 +154,14 @@ export default function Exchanges() {
               <span>Propiedad de la Empresa</span>
             </div>
           </div>
-          <script>
-            // Wait slightly for image to load
-            setTimeout(() => {
-              window.print();
-              setTimeout(() => { window.close(); }, 500);
-            }, 750);
-          </script>
-        </body>
-      </html>
+        </div>
     `;
-    printWindow.document.write(html);
-    printWindow.document.close();
+
+    printHtml({
+      title: `Responsiva de Equipo - ${ex.affectedPerson}`,
+      css: '@page { margin: 10mm; size: letter; }',
+      html,
+    });
   };
 
   if (loading) return (

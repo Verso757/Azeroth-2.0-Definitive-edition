@@ -16,7 +16,7 @@ import {
 import { cn, formatDate, normalizeEquipmentType, formatBrandModel } from '../lib/utils';
 import Papa from 'papaparse';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 
 const COLORS = ['#2563eb', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#10b981', '#34d399', '#f59e0b', '#fbbf24', '#ef4444', '#f87171', '#8b5cf6', '#a78bfa', '#ec4899'];
 const MONTHS_SHORT = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -517,7 +517,7 @@ export default function Reports() {
         i.cityName,
         i.createdAt ? formatDate(i.createdAt) : ''
       ]);
-      (doc as any).autoTable({
+      autoTable(doc, {
         head: [tableColumn],
         body: tableRows,
         startY: 22,
@@ -537,7 +537,7 @@ export default function Reports() {
         r.digitalSignature ? 'Firmada' : 'Pendiente',
         r.updatedAt ? formatDate(r.updatedAt) : ''
       ]);
-      (doc as any).autoTable({
+      autoTable(doc, {
         head: [tableColumn],
         body: tableRows,
         startY: 22,
@@ -556,7 +556,7 @@ export default function Reports() {
         e.cityName,
         e.createdAt ? formatDate(e.createdAt) : ''
       ]);
-      (doc as any).autoTable({
+      autoTable(doc, {
         head: [tableColumn],
         body: tableRows,
         startY: 22,
@@ -574,7 +574,7 @@ export default function Reports() {
         c.exchanges.toString(),
         (c.issues + c.deliveries + c.exchanges).toString()
       ]);
-      (doc as any).autoTable({
+      autoTable(doc, {
         head: [tableColumn],
         body: tableRows,
         startY: 22,

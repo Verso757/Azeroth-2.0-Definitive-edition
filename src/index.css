@@ -70,3 +70,24 @@
     @apply font-sans text-slate-900 bg-slate-50;
   }
 }
+
+/* Impresión: ver src/lib/print.ts */
+#print-root {
+  display: none;
+}
+
+@media print {
+  body.is-printing {
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body.is-printing > *:not(#print-root) {
+    display: none !important;
+  }
+
+  body.is-printing > #print-root {
+    display: block;
+  }
+}
